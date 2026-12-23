@@ -2,6 +2,23 @@
 
 A C++17 command-line tool that analyzes 14-tile American Mahjong hands, ranks discards, and identifies useful draws.
 
+## Which Tile Should I Discard?
+
+In [Which Tile Should I Discard? Counting Completions in American Mahjong](docs/paper/Mahjong.pdf), I work through a hand where the best discard changes depending on whether I have one draw left or two.
+
+[LaTeX source](docs/paper/Mahjong.tex) · [Example patterns](docs/paper/card.txt) · [C++ analysis code](hand_analyzer.hpp)
+
+To reproduce the first row of the table in Section 5, run the following from the repository root.
+
+```bash
+make
+./mahjong --patterns docs/paper/card.txt --all --lookahead --json \
+  --hand "1B 1B 2B 2B 3B 3B 4B 4B 5B 5B RD E S W" \
+  --visible "N N N"
+```
+
+Add one or two `J` tiles inside the `--visible` quotes for the other two rows.
+
 ## Build and test
 
 ```bash

@@ -1,0 +1,11 @@
+Winds | 2*1B 2*2B 2*3B 2*4B 2*5B 1*RD 1*E 1*W 1*N
+Pungs 1 2 | 3*1B 3*2B 2*3B 2*4B 2*5B 1*RD 1*S
+Pungs 1 3 | 3*1B 2*2B 3*3B 2*4B 2*5B 1*RD 1*S
+Pungs 1 4 | 3*1B 2*2B 2*3B 3*4B 2*5B 1*RD 1*S
+Pungs 1 5 | 3*1B 2*2B 2*3B 2*4B 3*5B 1*RD 1*S
+Pungs 2 3 | 2*1B 3*2B 3*3B 2*4B 2*5B 1*RD 1*S
+Pungs 2 4 | 2*1B 3*2B 2*3B 3*4B 2*5B 1*RD 1*S
+Pungs 2 5 | 2*1B 3*2B 2*3B 2*4B 3*5B 1*RD 1*S
+Pungs 3 4 | 2*1B 2*2B 3*3B 3*4B 2*5B 1*RD 1*S
+Pungs 3 5 | 2*1B 2*2B 3*3B 2*4B 3*5B 1*RD 1*S
+Pungs 4 5 | 2*1B 2*2B 2*3B 3*4B 3*5B 1*RD 1*S

@@ -1,0 +1,336 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{proposition}{Proposition}[section]
+\hypersetup{pdfauthor={Jiayu Ellie Su},pdftitle={Which Tile Should I Discard? Counting Completions in American Mahjong}}
+\newcommand{\pos}[1]{\left(#1\right)_+}
+\newcommand{\rack}{\mathtt{11\;\;22\;\;33\;\;44\;\;55\quad R\quad E\;\;S\;\;W}}
+\newcommand{\code}[1]{\texttt{#1}}
+\title{Which Tile Should I Discard?\\[3pt]\large Counting Completions in American Mahjong}
+\author{Jiayu Ellie Su}
+\date{December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+Suppose I can discard a tile and be one tile away from winning. Is there
+any reason to leave myself two tiles away instead? I construct a hand for
+which the answer depends on how many draws I have left. I first derive
+a formula for the number of tiles missing from a hand, allowing for
+restrictions on the use of jokers. I then count the ways to complete the
+hand in two draws and compare the result with my C++ implementation.
+\end{abstract}
+
+\section{A hand with five pairs}
+Consider the following fourteen tiles.
+\[
+\rack
+\]
+All the numbered tiles are bamboos. I use $R$ for the red dragon and
+$E,S,W,N$ for the four winds. Suppose that three Norths have already
+been discarded. Which tile should I discard?
+
+Of course, this depends on what I am trying to make. In American
+Mahjong the winning hands are specified on a card. For this example
+I chose a short list of patterns so that we can count the possibilities directly.
+I allow two families of winning hands.
+\begin{enumerate}
+\item Keep the five pairs and the red dragon, and collect East, West and North.
+\item Keep the red dragon and South, and turn any two of the five pairs
+into triples, called \emph{pungs}. Leave the other three pairs alone.
+\end{enumerate}
+For instance, one hand of each kind is
+\begin{align*}
+ A&=\mathtt{11\;\;22\;\;33\;\;44\;\;55\quad R\quad E\;\;W\;\;N},\\
+ B_{2,5}&=\mathtt{11\;\;222\;\;33\;\;44\;\;555\quad R\quad S}.
+\end{align*}
+There are $\binom52=10$ hands of the second kind, one for each choice
+of two distinct ranks. A joker can stand for a tile in a pung. It cannot
+stand for a single tile or a member of a pair.
+
+If I discard South, I can win on the very next draw by drawing North.
+If I discard East, no single draw will do. What makes the second choice
+interesting is that I have five pairs and I have yet to decide which two
+of them to turn into pungs.
+
+\newpage
+\section{How far is a hand from a pattern?}
+I represent a hand by a vector $h$ of multiplicities. There are $27$
+suited tile types, four winds, three dragons, one type for flowers and
+one for jokers. Thus $h$ has $36$ coordinates. I write $h_J$ for the
+number of jokers and use $i$ to index the other $35$ types.
+
+Fix a pattern $P$. Let $a_i$ be the number of copies of $i$ required in
+singles and pairs and $b_i$ the number required in groups of size at
+least three. This distinction has to be made before adding up the
+multiplicities. For example, a single and a pair of the same type require
+three natural tiles, whereas a pung allows a joker.
+
+Write $x_+=\max\{x,0\}$. Define $d_P(h)$ to be the smallest number of
+unfilled positions in $P$ after placing as many tiles of $h$ as possible.
+We can leave extra tiles unused.
+\begin{proposition}\label{prop:match}
+The number of missing tiles is
+\begin{equation}\label{eq:missing}
+d_P(h)=\sum_i\pos{a_i-h_i}+
+\left(\sum_i\pos{b_i-(h_i-a_i)_+}-h_J\right)_+.
+\end{equation}
+\end{proposition}
+\begin{proof}
+Suppose a natural tile of type $i$ is used in a pung while a position
+requiring a natural $i$ is empty. Move the tile to that position. The
+number of filled positions is unchanged, and the position just vacated
+can now take a joker. The same argument works for any larger group.
+
+Consequently there is an optimal placement in which the singles and
+pairs take $\min\{a_i,h_i\}$ copies first. This leaves $(h_i-a_i)_+$
+copies for the larger groups. Fill as many of these positions as possible
+with the remaining natural tiles. Every vacancy in a larger group can
+now be filled by any one of the $h_J$ jokers, giving the second term
+of \eqref{eq:missing}.
+\end{proof}
+
+For example, discard East from the original hand and draw a joker.
+For $B_{2,5}$ the two pungs each lack one tile, so $d_{B_{2,5}}=2-1=1$.
+We need not decide where to put the joker. If the next draw is a $2$,
+the joker goes with the $5$'s, and conversely.
+
+\subsection{Which patterns are still possible?}
+Let $c_i$ count all copies of type $i$ still available, including those
+in my hand. Subtract visible tiles and the proposed discard from the
+full inventory to obtain $c$. Applying \eqref{eq:missing} to $c$ gives
+the following criterion for having enough tiles to make $P$.
+\[
+ c_i\ge a_i\quad\text{for every }i,\qquad
+ \sum_i\pos{a_i+b_i-c_i}\le c_J.
+\]
+If the fourth North were visible, $A$ would fail the first inequality
+regardless of how many jokers remained. The second inequality matters
+because all the groups share the same supply of jokers.
+
+\newpage
+\section{Counting the draws}
+The analyzer uses four copies of each suited tile, wind and dragon,
+eight flowers and eight jokers. Since I know my fourteen tiles and the
+three discarded Norths, there are
+\[
+ n=34\cdot4+8+8-14-3=135
+\]
+unseen tiles. I assume that I draw uniformly without replacement from
+these tiles. In particular, discarding East does not put it back among
+the unseen Easts. I distinguish physical copies, so there are
+$135\cdot134=18{,}090$ equally likely ordered pairs of draws.
+
+\subsection{Discarding South}
+There is one North left. If I draw it first, the game ends and I count
+all $134$ possible continuations. Otherwise I can discard the tile I
+just drew and wait for North again. There are $134$ such first draws.
+A hand of type $B$ would require a new South and two more tiles for
+the pungs, so this exhausts the possibilities. Thus
+\[
+ \Pr(\text{win within two draws}\mid\text{discard }S)
+ =\frac{134+134}{135\cdot134}=\frac{2}{135}.
+\]
+
+\subsection{Discarding East}
+I can still make $A$ by drawing East and North in either order and
+discarding South in between. Since three Easts are unseen, this gives
+$2\cdot3\cdot1=6$ ordered pairs.
+
+To make a hand of type $B$, I discard West after the first useful draw.
+There are two more copies of each of the five bamboo ranks and eight
+jokers. Separate the possibilities according to how many jokers I draw.
+\begin{center}
+\begin{tabular}{@{}llr@{}}
+\toprule
+Draws for the two pungs & Count & Ordered pairs\\
+\midrule
+Two distinct bamboo ranks & $10\cdot 8$ & 80\\
+One bamboo and one joker & $2\cdot 10\cdot 8$ & 160\\
+Two jokers & $8\cdot 7$ & 56\\
+\bottomrule
+\end{tabular}
+\end{center}
+In the first row, drawing a $3$ leaves eight useful natural tiles.
+The other $3$ would give me four $3$'s and no second pung. In the last
+row, the two jokers can complete \emph{any} of the ten choices of pungs.
+Multiplying $56$ by ten would count the same two draws ten times.
+
+The wind draws and the pung draws are disjoint. Also, the first draw
+tells me whether to discard South or West. Hence
+\[
+ \Pr(\text{win within two draws}\mid\text{discard }E)
+ =\frac{6+80+160+56}{18{,}090}
+ =\frac{302}{18{,}090}>\frac{268}{18{,}090}.
+\]
+Discarding West gives the same result by symmetry.
+
+\newpage
+\section{Choosing the intervening discard}
+In the preceding example the decision after the first draw was easy.
+What if the same first draw helps several patterns, each requiring a
+different discard? Counting every pair of draws for which I could have
+won if I had known the second tile in advance would give me too much
+information.
+
+Let $h$ be the thirteen tiles left after my initial discard, and let
+$u$ be the vector of unseen counts, with $n=\sum_i u_i$. In this
+section the indices include jokers. Write $e_i$ for the $i$th unit vector
+and $D(h)=\min_P d_P(h)$ over the listed patterns. For a thirteen-tile
+hand define
+\begin{equation}\label{eq:w}
+ W(h,u)=\sum_i u_i\,\mathbf 1\{D(h+e_i)=0\}.
+\end{equation}
+Taking the minimum inside the indicator counts a winning tile once
+even when it completes several patterns.
+
+\begin{proposition}
+For $n\ge2$, the optimal two-draw completion probability is
+\begin{equation}\label{eq:two}
+ p_2(h,u)=\frac{\sum_{i:u_i>0}u_i C_i}{n(n-1)},
+\end{equation}
+where, writing $g=h+e_i$ for the hand after drawing $i$,
+\[
+ C_i=\begin{cases}
+ n-1 & \text{if }D(g)=0,\\[3pt]
+ \displaystyle\max_{k:g_k>0} W(g-e_k,u-e_i)&\text{otherwise}.
+ \end{cases}
+\]
+\end{proposition}
+\begin{proof}
+Condition on the first tile being of type $i$, an event of probability
+$u_i/n$. If it wins immediately, the conditional probability of success
+is one. Otherwise the unseen pool is $u-e_i$ for every choice of
+discard $k$. Of its $n-1$ copies, exactly $W(g-e_k,u-e_i)$ win after
+discarding $k$. Choose a maximizing $k$ for this first draw and sum
+the conditional probabilities with weights $u_i/n$.
+\end{proof}
+
+For instance, after discarding East and drawing a joker, I discard
+West. There are now ten useful bamboos and seven jokers, so $C_J=17$.
+After drawing a bamboo of rank $1$ through $5$ instead, there are
+eight useful bamboos and eight jokers. Grouping by the first draw gives
+the same numerator as before,
+\[
+ 8\cdot17+10\cdot16+3\cdot1+1\cdot3=302.
+\]
+
+\subsection{Reducing the search}
+Removing a newly drawn tile from an optimal placement leaves at most
+one additional vacancy. Thus $d_P(h+e_i)\ge d_P(h)-1$. A discard can
+only leave the distance unchanged or increase it. This proves that we
+can omit every pattern with $d_P(h)>2$ before starting the search, and
+every pattern still missing more than one tile after the first draw.
+
+\newpage
+\section{How many jokers are left?}
+Suppose I now see one more tile on the table. Does it matter which tile
+it is? A discarded flower reduces the denominator in \eqref{eq:two}
+without removing any of the $302$ winning pairs after discarding East.
+A visible joker removes $34$ of them.
+
+Keep the three Norths visible and let $j$ be the number of unseen
+jokers. Suppose the only additional visible tiles are the $8-j$ jokers.
+Then $n=127+j$. Let $T_E$ and $T_S$ denote the numbers of successful
+ordered pairs for the two discards. By the count in Section~3,
+\begin{align*}
+ T_E&=6+80+20j+j(j-1),\\
+ T_S&=2(n-1)=252+2j.
+\end{align*}
+Subtracting gives $T_E-T_S=j^2+17j-166$. This is increasing for
+$j\ge0$ and changes sign between $6$ and $7$.
+\begin{center}
+\begin{tabular}{@{}rrrrl@{}}
+\toprule
+Visible jokers & Unseen tiles & $T_E=T_W$ & $T_S$ & Best discard\\
+\midrule
+0 & 135 & 302 & 268 & East or West\\
+1 & 134 & 268 & 266 & East or West\\
+2 & 133 & 236 & 264 & South\\
+\bottomrule
+\end{tabular}
+\end{center}
+The middle row is particularly close. One visible joker removes $17$
+pairs in which that copy came first and $17$ in which it came second.
+For South it removes only the two orders in which that joker was drawn
+with North. The original advantage of $34$ ordered pairs has fallen to
+just two.
+
+\subsection{Comparison with the analyzer}
+The default ranking first minimizes the number of missing tiles among
+reachable patterns, breaking ties by the number of unseen copies that
+reduce this minimum. It chooses South in all three rows. The option
+\code{--lookahead} first maximizes \eqref{eq:two}. I checked the integer
+counts for all nine values $0\le j\le8$ against the C++ analyzer. The
+remaining discards give six successful pairs for the red dragon and
+four for any bamboo. In each case I have to replace the discarded tile
+and draw North, in either order.
+
+To reproduce the first row, save the eleven patterns in the appendix
+as \code{card.txt} and run the following from the \href{https://github.com/JiayuEllieSu/mahjong-analyzer}{\texttt{mahjong-analyzer}} project directory.
+\begin{verbatim}
+make
+./mahjong --patterns card.txt --all --lookahead --json \
+  --hand "1B 1B 2B 2B 3B 3B 4B 4B 5B 5B RD E S W" \
+  --visible "N N N"
+\end{verbatim}
+The count is exact for the specified list and uniform unseen pool.
+The pool includes tiles concealed in other hands. The calculation
+does not model calls, opponents' decisions or restrictions due to
+exposed groups. In particular, the question answered here is which
+discard maximizes completion within two self-draws.
+
+\newpage
+\appendix
+\section{Patterns and a check on the count}
+Each line specifies a complete pattern. The number before the asterisk
+is the size of a group. For example, \code{2*2B} requires two natural
+$2$'s, while \code{3*2B} allows a joker in the pung. The digits in the
+name of a pattern indicate the ranks of the two pungs.
+\begin{verbatim}
+Winds | 2*1B 2*2B 2*3B 2*4B 2*5B 1*RD 1*E 1*W 1*N
+Pungs 1 2 | 3*1B 3*2B 2*3B 2*4B 2*5B 1*RD 1*S
+Pungs 1 3 | 3*1B 2*2B 3*3B 2*4B 2*5B 1*RD 1*S
+Pungs 1 4 | 3*1B 2*2B 2*3B 3*4B 2*5B 1*RD 1*S
+Pungs 1 5 | 3*1B 2*2B 2*3B 2*4B 3*5B 1*RD 1*S
+Pungs 2 3 | 2*1B 3*2B 3*3B 2*4B 2*5B 1*RD 1*S
+Pungs 2 4 | 2*1B 3*2B 2*3B 3*4B 2*5B 1*RD 1*S
+Pungs 2 5 | 2*1B 3*2B 2*3B 2*4B 3*5B 1*RD 1*S
+Pungs 3 4 | 2*1B 2*2B 3*3B 3*4B 2*5B 1*RD 1*S
+Pungs 3 5 | 2*1B 2*2B 3*3B 2*4B 3*5B 1*RD 1*S
+Pungs 4 5 | 2*1B 2*2B 2*3B 3*4B 3*5B 1*RD 1*S
+\end{verbatim}
+
+\subsection*{Counting the unsuccessful draws}
+There is a short way to check the $296$ ordered pairs that make a hand
+of type $B$. With all eight jokers unseen, the ten useful bamboos and
+eight jokers give $18\cdot17$ ordered pairs of distinct physical tiles.
+The only pairs which fail are two natural tiles of the same rank.
+There are five choices of rank and two orders of its remaining copies.
+Hence
+\[
+ 18\cdot17-5\cdot2=296.
+\]
+More generally, suppose there are $m\ge2$ pairs which can be extended,
+$r_i$ remaining copies of rank $i$, and $j$ jokers. Put
+$q=j+\sum_{i=1}^m r_i$. Provided any two different pairs may be
+extended, the same argument gives
+\[
+ q(q-1)-\sum_{i=1}^m r_i(r_i-1).
+\]
+This explains why even the number of useful first draws can be
+misleading. For instance, take $m=3$ and $j=0$. If the remaining
+counts are $(2,2,0)$, there are eight successful ordered pairs. If they
+are $(2,1,1)$, there are ten. Both pools have four useful first draws.
+
+\subsection*{Implementation}
+The functions \code{matchPattern} and \code{canCompletePattern} in
+\code{hand\_analyzer.hpp} implement the two calculations in Section~2.
+The function \code{completionCopies} forms the union of winning tile
+types in \eqref{eq:w}, and \code{completionOdds} evaluates
+\eqref{eq:two}. For the exact integer counts, compare the JSON fields
+\code{two\_draw\_successful\_sequences} and
+\code{two\_draw\_total\_sequences} before rounding to percentages.
+The version used here is
+\href{https://github.com/JiayuEllieSu/mahjong-analyzer/tree/1b8496a645d60d25353f76f0098413ae85024e70}{commit \code{1b8496a}}.
+\end{document}
